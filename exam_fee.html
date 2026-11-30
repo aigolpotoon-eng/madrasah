@@ -67,6 +67,11 @@ body.in #login{display:none}
 .or:before,.or:after{content:"";flex:1;height:1px;background:#bcdcf7}
 .gbtn{width:100%;padding:11px;border-radius:30px;border:1.5px solid #bcdcf7;background:#fff;color:#0d3b78;font:600 15px inherit;font-family:inherit;cursor:pointer}
 #lerr{margin-top:10px;font-size:13px;color:#c0392b;min-height:18px}
+.st.ok{background:var(--g2);border-radius:8px;padding-left:6px;padding-right:6px}
+.st.hd{font-size:12px;opacity:.7;font-weight:600;padding:4px 0}
+.sum{font-weight:600;color:var(--g);margin-bottom:8px;font-size:14px}
+details.card summary{font-weight:600;cursor:pointer;color:var(--g)}
+textarea{width:100%;min-height:110px;margin:8px 0;padding:9px;border:1px solid var(--b);border-radius:8px;background:var(--bg);color:var(--t);font-family:inherit;font-size:15px}
 </style>
 </head>
 <body>
@@ -106,6 +111,11 @@ body.in #login{display:none}
    <button class="btn" onclick="addStu()">যোগ</button>
   </div>
  </div>
+ <details class="card">
+  <summary>একসাথে অনেক ছাত্র যোগ করুন</summary>
+  <textarea id="bt" placeholder="প্রতি লাইনে একজন ছাত্রের নাম লিখুন"></textarea>
+  <div class="row"><input id="bf" type="number" inputmode="numeric" placeholder="সবার ফি (টাকা)"><button class="btn" onclick="bulkAdd()">সবাইকে যোগ</button></div>
+ </details>
  <div class="card" id="slist"></div>
 </section>
 
@@ -193,6 +203,12 @@ function addStu(){
   SR.push({name:n,cls:cur,fee:f||0,paid:false});
   $('sn').value='';$('sn').focus();
 }
+function bulkAdd(){
+  const names=$('bt').value.split('\n').map(x=>x.trim()).filter(Boolean),f=+$('bf').value;
+  if(!names.length)return alert('ছাত্রদের নাম লিখুন');
+  const u={};names.forEach(n=>{u[SR.push().key]={name:n,cls:cur,fee:f||0,paid:false}});
+  SR.update(u);$('bt').value='';
+}
 function togglePaid(id,v){SR.child(id).update({paid:v,paidAt:v?new Date().toISOString():null})}
 function editStu(id){
   const s=S[id];
@@ -215,10 +231,13 @@ const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 function render(){
   $('chips').innerHTML=CLS.map((c,i)=>`<button class="${i===cur?'on':''}" onclick="cur=${i};render()">${c} (${bn(stuOf(i).length)})</button>`).join('');
   const L=stuOf(cur);
-  $('slist').innerHTML=L.length?L.map(([id,s])=>`
-   <div class="st">
+  const tp=L.filter(([,s])=>s.paid).length;
+  $('slist').innerHTML=L.length?`<div class="sum">${CLS[cur]}: মোট ${bn(L.length)} জন • পরিশোধ ${bn(tp)} জন • বাকি ${bn(L.length-tp)} জন</div>
+   <div class="st hd"><span style="width:22px">টিক</span><div class="n">নাম</div><span class="f">ফি</span><span style="width:98px"></span></div>`+
+   L.map(([id,s],i)=>`
+   <div class="st ${s.paid?'ok':''}">
     <input type="checkbox" ${s.paid?'checked':''} onchange="togglePaid('${id}',this.checked)">
-    <div class="n">${esc(s.name)}<br><span class="${s.paid?'paid':'due'}">${s.paid?'✔ ফি দিয়েছে':'✘ ফি দেয়নি'}</span></div>
+    <div class="n">${bn(i+1)}. ${esc(s.name)}<br><span class="${s.paid?'paid':'due'}">${s.paid?'✔ পরিশোধ করেছে':'✘ ঠিক দেওয়া হয়নি'}</span></div>
     <span class="f">৳${bn(s.fee)}</span>
     <button class="btn s" onclick="editStu('${id}')">এডিট</button>
     <button class="btn s d" onclick="delStu('${id}')">✕</button>
